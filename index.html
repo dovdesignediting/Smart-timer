@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>טיימר מתקדם לטווח ארוך</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        .timer-display {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+        .unit-box {
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 0.5rem;
+        }
+        .unit-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: block;
+        }
+        .unit-label {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+        .inputs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 1.5rem;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.4rem;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .start-btn { background-color: #22c55e; color: white; }
+        .stop-btn { background-color: #ef4444; color: white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>טיימר חכם</h1>
+        
+        <div class="timer-display" id="display">
+            <div class="unit-box"><span class="unit-value" id="months">0</span><span class="unit-label">חודשים</span></div>
+            <div class="unit-box"><span class="unit-value" id="weeks">0</span><span class="unit-label">שבועות</span></div>
+            <div class="unit-box"><span class="unit-value" id="days">0</span><span class="unit-label">ימים</span></div>
+            <div class="unit-box"><span class="unit-value" id="hours">0</span><span class="unit-label">שעות</span></div>
+            <div class="unit-box"><span class="unit-value" id="minutes">0</span><span class="unit-label">דקות</span></div>
+            <div class="unit-box"><span class="unit-value" id="seconds">0</span><span class="unit-label">שניות</span></div>
+        </div>
+
+        <div id="setup-area">
+            <div class="inputs-grid">
+                <input type="number" id="in-months" placeholder="חודשים" min="0">
+                <input type="number" id="in-weeks" placeholder="שבועות" min="0">
+                <input type="number" id="in-days" placeholder="ימים" min="0">
+                <input type="number" id="in-hours" placeholder="שעות" min="0">
+                <input type="number" id="in-minutes" placeholder="דקות" min="0">
+                <input type="number" id="in-seconds" placeholder="שניות" min="0">
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="start-btn" id="startBtn" onclick="startTimer()">הפעל טיימר</button>
+            <button class="stop-btn" id="stopBtn" onclick="stopTimer()" disabled>עצור וביטול</button>
+        </div>
+    </div>
+<script>
+    let countdownInterval;
+
+    function updateDisplay(ms) {
+        if (ms < 0) ms = 0;
+        const seconds = Math.floor((ms / 1000) % 60);
+        const minutes = Math.floor((ms / (1000 * 60)) % 60);
+        const hours = Math.floor((ms / (1000 * 60 * 60)) % 24);
+        const days = Math.floor((ms / (1000 * 60 * 60 * 24)) % 7);
+        const weeks = Math.floor((ms / (1000 * 60 * 60 * 24 * 7)) % 4);
+        const months = Math.floor(ms / (1000 * 60 * 60 * 24 * 30));
+
+        document.getElementById('seconds').innerText = seconds;
+        document.getElementById('minutes').innerText = minutes;
+        document.getElementById('hours').innerText = hours;
+        document.getElementById('days').innerText = days;
+        document.getElementById('weeks').innerText = weeks;
+        document.getElementById('months').innerText = months;
+    }
+
+    function startTimer() {
+        const m = parseInt(document.getElementById('in-months').value) || 0;
+        const w = parseInt(document.getElementById('in-weeks').value) || 0;
+        const d = parseInt(document.getElementById('in-days').value) || 0;
+        const h = parseInt(document.getElementById('in-hours').value) || 0;
+        const min = parseInt(document.getElementById('in-minutes').value) || 0;
+        const s = parseInt(document.getElementById('in-seconds').value) || 0;
+
+        const totalMs = (m * 30 * 24 * 60 * 60 * 1000) + (w * 7 * 24 * 60 * 60 * 1000) + 
+                        (d * 24 * 60 * 60 * 1000) + (h * 60 * 60 * 1000) + 
+                        (min * 60 * 1000) + (s * 1000);
+
+        if (totalMs <= 0) return;
+
+        const endTime = Date.now() + totalMs;
+        localStorage.setItem('timerEndTime', endTime);
+        runInterval(endTime);
+    }
+    function runInterval(endTime) {
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = false;
+
+        countdownInterval = setInterval(() => {
+            const now = Date.now();
+            const remaining = endTime - now;
+
+            if (remaining <= 0) {
+                clearInterval(countdownInterval);
+                stopTimer();
+                alert("הזמן נגמר!");
+            } else {
+                updateDisplay(remaining);
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(countdownInterval);
+        localStorage.removeItem('timerEndTime');
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = true;
+        updateDisplay(0);
+    }
+
+    // בדיקה בטעינת הדף אם יש טיימר פעיל
+    window.onload = function() {
+        const savedEndTime = localStorage.getItem('timerEndTime');
+        if (savedEndTime) {
+            const remaining = savedEndTime - Date.now();
+            if (remaining > 0) {
+                runInterval(parseInt(savedEndTime));
+            } else {
+                localStorage.removeItem('timerEndTime');
+            }
+        }
+    };
+</script>
+</body>
+</html>
